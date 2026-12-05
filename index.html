@@ -186,6 +186,16 @@ body.ck aside.lesson{position:fixed;z-index:30;top:50px;right:0;bottom:0;width:m
   transform:translateX(105%);transition:transform .25s ease;box-shadow:-8px 0 24px rgba(0,0,0,.3);padding-bottom:max(18px,env(safe-area-inset-bottom,0px))}
 body.ck.drawer aside.lesson{transform:none}
 @media (pointer:coarse) and (orientation:portrait){.ck-hint{display:block}}
+
+/* ============ Casque (WebXR) ============
+   En VR, les canvas sont agrandis hors écran pour servir de textures nettes aux écrans du cockpit 3D. */
+.xr-btn{background:var(--accent)!important;color:var(--accent-ink)!important;border-color:var(--accent)!important}
+body.xr #viewWrap{position:fixed!important;left:0;top:0;width:1400px!important;height:700px!important;max-height:none!important;aspect-ratio:auto!important;z-index:-1}
+body.xr #pfd{position:fixed!important;left:0;top:720px;width:900px!important;height:720px!important;z-index:-1}
+body.xr #nd{position:fixed!important;left:920px;top:1460px;width:720px!important;height:648px!important;z-index:-1}
+body.xr #ewd{position:fixed!important;left:1660px;top:2140px;width:720px!important;height:446px!important;z-index:-1}
+#xrCanvas{position:fixed;inset:0;width:100vw;height:100vh;z-index:5000;display:none}
+body.xr-apercu #xrCanvas{display:block}
 </style>
 
 <header class="top wrap">
@@ -198,6 +208,8 @@ body.ck.drawer aside.lesson{transform:none}
     <button class="ck-btn ck-only" id="ckLesson" aria-pressed="false">Leçon</button>
     <button class="ck-btn ck-only" id="ckPause" aria-pressed="false">Pause</button>
     <button class="ck-btn" id="ckToggle">Mode cockpit</button>
+    <button class="ck-btn xr-btn" id="xrVR" hidden>Casque : cockpit</button>
+    <button class="ck-btn xr-btn" id="xrAR" hidden>Casque : ma pièce</button>
   </div>
 </header>
 <p class="ck-hint" id="ckHint">Tournez l'iPad en paysage pour piloter en mode cockpit : tout tient sur un seul écran.</p>
@@ -1303,9 +1315,11 @@ function drawND(){
 
 /* ============ Boucle ============ */
 let last=performance.now(), acc=0, uiTick=0;
-function frame(now){
+// En réalité virtuelle, c'est la boucle du casque (vr.js) qui appelle frame(now, true) : la boucle de la page se met en veille.
+function frame(now, xr){
+  if(window.XR_ON && !xr){ requestAnimationFrame(frame); return; }
   const dt=Math.min(0.1,(now-last)/1000); last=now;
-  if(!paused && !S.crashed && !document.hidden){
+  if(!paused && !S.crashed && (xr || !document.hidden)){
     inputs(dt); acc+=dt;
     while(acc>=H){step(H); lessonTick(H); acc-=H; if(S.crashed) break;}
   } else acc=0;
@@ -1319,7 +1333,7 @@ function frame(now){
     syncControls();
   }
   if(coachTimer>0){coachTimer-=dt; if(coachTimer<=0&&!LS.done){$("coach").textContent="";}}
-  requestAnimationFrame(frame);
+  if(!xr) requestAnimationFrame(frame);
 }
 /* ============ Mode cockpit tactile ============
    Sur écran tactile en paysage (ou à la demande), on déplace les éléments existants dans #ckRoot :
@@ -1407,3 +1421,6 @@ if ("serviceWorker" in navigator && window.isSecureContext) navigator.serviceWor
 loadLesson(0);
 requestAnimationFrame(frame);
 </script>
+<!-- Version casque (Quest 3) : cockpit WebXR, voir vr.js -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module" src="vr.js"></script>
